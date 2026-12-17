@@ -1,0 +1,16 @@
+[project]
+name = "lakehouse-semantico"
+version = "0.1.0"
+description = "Open-source semantic lakehouse for AI: Postgres -> Iceberg -> dbt/Trino -> MetricFlow -> LLM agent, RAG and evals"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "faker>=30",
+    "psycopg[binary]>=3.2",
+    "trino>=0.330",
+]
+
+[dependency-groups]
+dev = ["ruff>=0.8"]
+
+[tool.ruff]
+line-length = 100

@@ -1,0 +1,151 @@
+# Semantic Lakehouse — local stack
+# Profiles: core (storage, catalog, query engine; the store database joins in phase 1).
+# Ollama runs natively on macOS, outside Compose (see docs/adr/0001).
+#
+#   docker compose --profile core up -d
+#
+# Image tags are pinned on purpose: "latest" makes the environment non-reproducible.
+
+x-lakekeeper-env: &lakekeeper-env
+  LAKEKEEPER__PG_DATABASE_URL_READ: postgresql://lakekeeper:${CATALOG_DB_PASSWORD}@catalog-db:5432/lakekeeper
+  LAKEKEEPER__PG_DATABASE_URL_WRITE: postgresql://lakekeeper:${CATALOG_DB_PASSWORD}@catalog-db:5432/lakekeeper
+  LAKEKEEPER__PG_ENCRYPTION_KEY: ${LAKEKEEPER_ENCRYPTION_KEY}
+  RUST_LOG: info
+
+services:
+  # ---------- Storage: S3-compatible object store ----------
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    profiles: [core]
+    ports: ["9000:9000", "9001:9001"]   # 9000 = S3 API, 9001 = web console
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ACCESS_KEY: ${S3_KEY}
+      RUSTFS_SECRET_KEY: ${S3_SECRET}
+    volumes: [rustfs-data:/data]
+    deploy: {resources: {limits: {memory: 512m}}}
+
+  # one-shot: create the bucket that holds the warehouse
+  rustfs-init:
+    image: amazon/aws-cli:2.22.35
+    profiles: [core]
+    depends_on: [rustfs]
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_KEY}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET}
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        for i in $$(seq 1 30); do
+          aws --endpoint-url http://rustfs:9000 s3api head-bucket --bucket lakehouse 2>/dev/null && echo "bucket exists" && exit 0
+          aws --endpoint-url http://rustfs:9000 s3 mb s3://lakehouse && exit 0
+          sleep 2
+        done
+        exit 1
+    restart: "no"
+
+  # ---------- Catalog: Lakekeeper (Iceberg REST) + its Postgres ----------
+  catalog-db:
+    image: postgres:17
+    profiles: [core]
+    environment:
+      POSTGRES_USER: lakekeeper
+      POSTGRES_PASSWORD: ${CATALOG_DB_PASSWORD}
+      POSTGRES_DB: lakekeeper
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lakekeeper -d lakekeeper"]
+      interval: 2s
+      retries: 15
+    volumes: [catalog-db-data:/var/lib/postgresql/data]
+    deploy: {resources: {limits: {memory: 256m}}}
+
+  lakekeeper-migrate:
+    image: quay.io/lakekeeper/catalog:v0.15.3
+    profiles: [core]
+    environment: *lakekeeper-env
+    command: ["migrate"]
+    depends_on: {catalog-db: {condition: service_healthy}}
+    restart: "no"
+
+  lakekeeper:
+    image: quay.io/lakekeeper/catalog:v0.15.3
+    profiles: [core]
+    ports: ["8181:8181"]   # REST catalog + management API + UI
+    environment: *lakekeeper-env
+    command: ["serve"]
+    healthcheck:
+      test: ["CMD", "/home/nonroot/lakekeeper", "healthcheck"]
+      interval: 2s
+      retries: 15
+    depends_on:
+      lakekeeper-migrate: {condition: service_completed_successfully}
+      catalog-db: {condition: service_healthy}
+    deploy: {resources: {limits: {memory: 256m}}}
+
+  # one-shot: bootstrap the server and create the "lakehouse" warehouse (safe to rerun)
+  lakekeeper-init:
+    image: curlimages/curl:8.11.1
+    profiles: [core]
+    depends_on:
+      lakekeeper: {condition: service_healthy}
+      rustfs-init: {condition: service_completed_successfully}
+    environment:
+      S3_KEY: ${S3_KEY}
+      S3_SECRET: ${S3_SECRET}
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        API=http://lakekeeper:8181/management/v1
+        echo "bootstrap: $$(curl -s -o /dev/null -w '%{http_code}' -X POST $$API/bootstrap \
+          -H 'Content-Type: application/json' -d '{"accept-terms-of-use": true}')"
+        # idempotent: if the warehouse already exists, there is nothing to do
+        if curl -sf $$API/warehouse | grep -q '"name":"lakehouse"'; then echo "warehouse exists"; exit 0; fi
+        cat > /tmp/wh.json <<EOF
+        {
+          "warehouse-name": "lakehouse",
+          "project-id": "00000000-0000-0000-0000-000000000000",
+          "storage-profile": {
+            "type": "s3", "flavor": "s3-compat",
+            "bucket": "lakehouse", "key-prefix": "warehouse",
+            "endpoint": "http://rustfs:9000", "region": "us-east-1",
+            "path-style-access": true, "sts-enabled": false
+          },
+          "storage-credential": {
+            "type": "s3", "credential-type": "access-key",
+            "access-key-id": "$${S3_KEY}", "secret-access-key": "$${S3_SECRET}"
+          }
+        }
+        EOF
+        code=$$(curl -s -o /tmp/out -w '%{http_code}' -X POST $$API/warehouse \
+          -H 'Content-Type: application/json' --data @/tmp/wh.json)
+        echo "warehouse: $$code"; cat /tmp/out; echo
+        case $$code in 2*) exit 0;; *) exit 1;; esac
+    restart: "no"
+
+  # ---------- Query engine ----------
+  trino:
+    image: trinodb/trino:484
+    profiles: [core]
+    ports: ["${TRINO_PORT:-8080}:8080"]   # host port configurable (8080 is often taken)
+    environment:
+      S3_KEY: ${S3_KEY}
+      S3_SECRET: ${S3_SECRET}
+    volumes:
+      - ./infra/trino/catalog:/etc/trino/catalog:ro
+      - ./infra/trino/jvm.config:/etc/trino/jvm.config:ro
+    depends_on:
+      lakekeeper-init: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/v1/info"]
+      interval: 5s
+      retries: 30
+    deploy: {resources: {limits: {memory: 2500m}}}
+
+volumes:
+  rustfs-data:
+  catalog-db-data:
