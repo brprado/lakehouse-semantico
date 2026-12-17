@@ -10,42 +10,42 @@ models:
     data_tests:
       - unique_combination: {arguments: {columns: [id, updated_at]}}
   - name: bronze_products
-    description: One row per version of each row of loja.public.products.
+    description: One row per version of each row of store.public.products.
     columns:
       - {name: id, data_tests: [not_null]}
       - {name: updated_at, data_tests: [not_null]}
     data_tests:
       - unique_combination: {arguments: {columns: [id, updated_at]}}
   - name: bronze_product_variants
-    description: One row per version of each row of loja.public.product_variants.
+    description: One row per version of each row of store.public.product_variants.
     columns:
       - {name: id, data_tests: [not_null]}
       - {name: updated_at, data_tests: [not_null]}
     data_tests:
       - unique_combination: {arguments: {columns: [id, updated_at]}}
   - name: bronze_orders
-    description: One row per version of each row of loja.public.orders.
+    description: One row per version of each row of store.public.orders.
     columns:
       - {name: id, data_tests: [not_null]}
       - {name: updated_at, data_tests: [not_null]}
     data_tests:
       - unique_combination: {arguments: {columns: [id, updated_at]}}
   - name: bronze_order_items
-    description: One row per version of each row of loja.public.order_items.
+    description: One row per version of each row of store.public.order_items.
     columns:
       - {name: id, data_tests: [not_null]}
       - {name: updated_at, data_tests: [not_null]}
     data_tests:
       - unique_combination: {arguments: {columns: [id, updated_at]}}
   - name: bronze_payments
-    description: One row per version of each row of loja.public.payments.
+    description: One row per version of each row of store.public.payments.
     columns:
       - {name: id, data_tests: [not_null]}
       - {name: updated_at, data_tests: [not_null]}
     data_tests:
       - unique_combination: {arguments: {columns: [id, updated_at]}}
   - name: bronze_returns
-    description: One row per version of each row of loja.public.returns.
+    description: One row per version of each row of store.public.returns.
     columns:
       - {name: id, data_tests: [not_null]}
       - {name: updated_at, data_tests: [not_null]}

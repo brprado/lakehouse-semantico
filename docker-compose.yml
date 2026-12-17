@@ -128,20 +128,20 @@ services:
     restart: "no"
 
   # ---------- Source: the store's database (OLTP), fed by the synthetic generator ----------
-  loja-db:
+  store-db:
     image: postgres:17
     profiles: [core]
     ports: ["5433:5432"]   # host 5433, so it never clashes with a local Postgres
     environment:
-      POSTGRES_USER: loja
-      POSTGRES_PASSWORD: ${LOJA_DB_PASSWORD}
-      POSTGRES_DB: loja
-      LOJA_READER_PASSWORD: ${LOJA_READER_PASSWORD}
+      POSTGRES_USER: store
+      POSTGRES_PASSWORD: ${STORE_DB_PASSWORD}
+      POSTGRES_DB: store
+      STORE_READER_PASSWORD: ${STORE_READER_PASSWORD}
     volumes:
-      - loja-db-data:/var/lib/postgresql/data
-      - ./infra/loja-db/init:/docker-entrypoint-initdb.d:ro   # schema + read-only user, first start only
+      - store-db-data:/var/lib/postgresql/data
+      - ./infra/store-db/init:/docker-entrypoint-initdb.d:ro   # schema + read-only user, first start only
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U loja -d loja"]
+      test: ["CMD-SHELL", "pg_isready -U store -d store"]
       interval: 2s
       retries: 15
     deploy: {resources: {limits: {memory: 256m}}}
@@ -154,13 +154,13 @@ services:
     environment:
       S3_KEY: ${S3_KEY}
       S3_SECRET: ${S3_SECRET}
-      LOJA_READER_PASSWORD: ${LOJA_READER_PASSWORD}
+      STORE_READER_PASSWORD: ${STORE_READER_PASSWORD}
     volumes:
       - ./infra/trino/catalog:/etc/trino/catalog:ro
       - ./infra/trino/jvm.config:/etc/trino/jvm.config:ro
     depends_on:
       lakekeeper-init: {condition: service_completed_successfully}
-      loja-db: {condition: service_healthy}
+      store-db: {condition: service_healthy}
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8080/v1/info"]
       interval: 5s
@@ -170,4 +170,4 @@ services:
 volumes:
   rustfs-data:
   catalog-db-data:
-  loja-db-data:
+  store-db-data:

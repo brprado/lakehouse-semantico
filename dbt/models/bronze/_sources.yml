@@ -1,9 +1,9 @@
 version: 2
 
 sources:
-  - name: loja
+  - name: store
     description: The store's database (OLTP), read through Trino's PostgreSQL connector with a read-only user.
-    database: loja
+    database: store
     schema: public
     loaded_at_field: updated_at
     config:

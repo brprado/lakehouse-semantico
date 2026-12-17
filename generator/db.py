@@ -1,4 +1,4 @@
-"""Read and write the simulation state in loja-db (Postgres)."""
+"""Read and write the simulation state in store-db (Postgres)."""
 
 from __future__ import annotations
 
@@ -11,11 +11,11 @@ from .sim import TABLES, TZ, Store
 
 def connect() -> psycopg.Connection:
     return psycopg.connect(
-        host=os.getenv("LOJA_DB_HOST", "localhost"),
-        port=int(os.getenv("LOJA_DB_PORT", "5433")),
-        dbname="loja",
-        user="loja",
-        password=os.environ["LOJA_DB_PASSWORD"],
+        host=os.getenv("STORE_DB_HOST", "localhost"),
+        port=int(os.getenv("STORE_DB_PORT", "5433")),
+        dbname="store",
+        user="store",
+        password=os.environ["STORE_DB_PASSWORD"],
     )
 
 

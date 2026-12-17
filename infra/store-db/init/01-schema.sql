@@ -1,5 +1,5 @@
 -- Schema of the store's database (OLTP, 3NF). Same shape the real store has; filled by generator/.
--- Runs once, on the first start of an empty loja-db volume.
+-- Runs once, on the first start of an empty store-db volume.
 
 -- updated_at is the watermark the lakehouse uses to load changes (lesson 3). If the application
 -- forgets to bump it on an UPDATE, this trigger does it, so no change is ever invisible to the load.
@@ -27,7 +27,7 @@ CREATE TABLE customers (
 CREATE TABLE products (
   id         integer PRIMARY KEY,
   name       text        NOT NULL,
-  category   text        NOT NULL CHECK (category IN ('biquini', 'maio', 'saida_de_praia', 'acessorio')),
+  category   text        NOT NULL CHECK (category IN ('bikini', 'one_piece', 'cover_up', 'accessory')),
   created_at timestamptz NOT NULL,
   updated_at timestamptz NOT NULL
 );
@@ -84,7 +84,7 @@ CREATE TABLE returns (
   id            integer PRIMARY KEY,
   order_item_id integer       NOT NULL REFERENCES order_items(id),
   quantity      integer       NOT NULL CHECK (quantity > 0),
-  reason        text          NOT NULL CHECK (reason IN ('tamanho', 'defeito', 'arrependimento')),
+  reason        text          NOT NULL CHECK (reason IN ('size', 'defect', 'regret')),
   status        text          NOT NULL CHECK (status IN ('requested', 'refunded')),
   refund_amount numeric(10,2) NOT NULL,
   created_at    timestamptz   NOT NULL,

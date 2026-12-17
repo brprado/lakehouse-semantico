@@ -1,4 +1,4 @@
-# secrets e dados reais: nunca no git
+# secrets and real data: never in git
 .env
 *.dump
 *.sql.gz
@@ -17,7 +17,7 @@ dbt/dbt_packages/
 dbt/logs/
 dbt/.user.yml
 
-# eval: resultados com dados reais ficam locais
+# eval: results computed on real data stay local
 eval/results/
 
 # Python

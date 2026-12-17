@@ -60,7 +60,7 @@ CITIES = [  # (city, uf, weight)
 CITY_W = [c[2] for c in CITIES]
 
 CATALOG = {  # category -> (models, price range in reais, number of products)
-    "biquini": (
+    "bikini": (
         [
             "Cortininha",
             "Asa Delta",
@@ -74,11 +74,12 @@ CATALOG = {  # category -> (models, price range in reais, number of products)
         (139, 249),
         24,
     ),
-    "maio": (["Decote V", "Costas Nuas", "Tomara que Caia", "Recorte Lateral"], (169, 299), 8),
-    "saida_de_praia": (["Kimono", "Vestido Longo", "Pareô", "Chemise"], (119, 219), 5),
-    "acessorio": (["Bolsa de Palha", "Chapéu", "Canga"], (39, 89), 3),
+    "one_piece": (["Decote V", "Costas Nuas", "Tomara que Caia", "Recorte Lateral"], (169, 299), 8),
+    "cover_up": (["Kimono", "Vestido Longo", "Pareô", "Chemise"], (119, 219), 5),
+    "accessory": (["Bolsa de Palha", "Chapéu", "Canga"], (39, 89), 3),
 }
-LABEL = {"biquini": "Biquíni", "maio": "Maiô", "saida_de_praia": "Saída de Praia", "acessorio": ""}
+# Product names are catalog data of a Brazilian store, so they stay in Portuguese.
+LABEL = {"bikini": "Biquíni", "one_piece": "Maiô", "cover_up": "Saída de Praia", "accessory": ""}
 COLORS = [
     "Coral",
     "Preto",
@@ -207,7 +208,7 @@ class Store:
                     "products", dict(id=pid, name=name, category=cat, created_at=ts, updated_at=ts)
                 )
                 price = money(rng.randrange(lo, hi + 1, 10) - Decimal("0.10"))
-                for size in ["U"] if cat == "acessorio" else SIZES:
+                for size in ["U"] if cat == "accessory" else SIZES:
                     vid = self.next_id("product_variants")
                     self.put(
                         "product_variants",
@@ -253,7 +254,7 @@ class Store:
                 cust = rng.choice(customers)
                 if rng.random() < 0.03:  # trap 6: same person opens a second account
                     cust = self._new_customer(ts, rng, fake, twin_of=cust)
-                    self.traps["6 conta duplicada"] += 1
+                    self.traps["6 duplicated account"] += 1
                 is_new = False
             else:
                 cust = self._new_customer(ts, rng, fake)
@@ -311,7 +312,7 @@ class Store:
             variants = [
                 v for v in self.rows["product_variants"].values() if v["product_id"] == p["id"]
             ]
-            if p["category"] != "acessorio":
+            if p["category"] != "accessory":
                 size = rng.choices(SIZES, SIZE_W)[0]
                 variants = [v for v in variants if v["size"] == size]
             v = variants[0]
@@ -391,7 +392,7 @@ class Store:
             dup["created_at"] = dup["updated_at"] = pay_ts + timedelta(seconds=rng.randint(2, 40))
             self.put("payments", dup)
             self.pays_by_order[oid].append(dup["id"])
-            self.traps["4 pagamento duplicado"] += 1
+            self.traps["4 duplicated payment"] += 1
 
     def _payment(self, order, method, status, ts, rng) -> dict:
         pid = self.next_id("payments")
@@ -426,7 +427,7 @@ class Store:
                         self.touch("payments", pid, ts, status="expired")
                 self.touch("orders", oid, ts, status="cancelled")
                 self.open_orders.discard(oid)
-                self.traps["1 pix expirado"] += 1
+                self.traps["1 expired pix"] += 1
             elif o["status"] == "paid":
                 if rng.random() < 0.025:  # trap 2: cancelled after payment, money refunded
                     for pid in self.pays_by_order[oid]:
@@ -435,7 +436,7 @@ class Store:
                             self.touch("payments", pid, ts, status="refunded")
                     self.touch("orders", oid, ts, status="cancelled")
                     self.open_orders.discard(oid)
-                    self.traps["2 cancelado depois de pago"] += 1
+                    self.traps["2 cancelled after payment"] += 1
                 elif rng.random() < 0.55:
                     self.touch("orders", oid, ts, status="shipped")
             elif o["status"] == "shipped":
@@ -470,7 +471,7 @@ class Store:
                 id=rid,
                 order_item_id=it["id"],
                 quantity=1,
-                reason=rng.choices(["tamanho", "defeito", "arrependimento"], [60, 15, 25])[0],
+                reason=rng.choices(["size", "defect", "regret"], [60, 15, 25])[0],
                 status="requested",
                 refund_amount=money(it["unit_price"] * share),
                 created_at=ts,
@@ -479,9 +480,9 @@ class Store:
         )
         self.open_returns.add(rid)
         if len(items) > 1 or it["quantity"] > 1:
-            self.traps["3 devolução parcial"] += 1
+            self.traps["3 partial return"] += 1
         else:
-            self.traps["3b devolução total"] += 1
+            self.traps["3b full return"] += 1
 
     def _progress_returns(self, d: date, rng: random.Random):
         for rid in sorted(self.open_returns):
@@ -503,7 +504,7 @@ class Store:
             self.touch(
                 "customers", c["id"], ts, city=city, uf=uf, address_line=fake.street_address()
             )
-            self.traps["5 cliente mudou de cidade"] += 1
+            self.traps["5 customer moved city"] += 1
 
     def _change_prices(self, d: date, rng: random.Random):
         for _ in range(poisson(rng, 0.05)):
@@ -519,4 +520,4 @@ class Store:
                         max(ts, v["updated_at"] + timedelta(minutes=1)),
                         price=new,
                     )
-            self.traps["preço alterado"] += 1
+            self.traps["price changed"] += 1

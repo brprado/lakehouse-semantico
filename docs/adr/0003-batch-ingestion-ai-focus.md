@@ -15,7 +15,7 @@ AI engineering (agents, RAG, evaluation, LLM tooling), and streaming was the mos
 ## Decision
 
 - Remove Debezium, Kafka and Spark from the project for now.
-- The store's data lives in a Postgres database (`loja-db`), fed by a synthetic generator with the store's schema
+- The store's data lives in a Postgres database (`store-db`), fed by a synthetic generator with the store's schema
   (and, optionally, an anonymized dump of the real store).
 - **Trino reads Postgres through its PostgreSQL connector** (query federation), and dbt loads the bronze layer into
   Iceberg as batch models. No separate ingestion service or loader code.

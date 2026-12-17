@@ -13,7 +13,7 @@ that history (revenue by city last year), and the load must be safe to rerun.
 
 - **Watermark on `updated_at`** with a **3-day lookback**: each run reads rows whose `updated_at` is newer than the
   newest version already in bronze, minus 3 days (a transaction can commit after a later `updated_at` was read).
-  A trigger in `loja-db` bumps `updated_at` if an `UPDATE` forgets to.
+  A trigger in `store-db` bumps `updated_at` if an `UPDATE` forgets to.
 - **Idempotent `MERGE` on (`id`, `updated_at`)**: the lookback never duplicates a version, and running the load
   twice gives the same result as running it once.
 - **Bronze keeps every version it saw**, not just the current state. Silver turns this into SCD type 2.

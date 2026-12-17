@@ -14,7 +14,7 @@ from .sim import Store
 
 
 def summary(conn, store: Store):
-    print("\nlinhas por tabela:")
+    print("\nrows per table:")
     for t in [
         "customers",
         "products",
@@ -26,7 +26,7 @@ def summary(conn, store: Store):
     ]:
         print(f"  {t:<17} {conn.execute(f'SELECT count(*) FROM {t}').fetchone()[0]:>7}")
     if store.traps:
-        print("armadilhas plantadas nesta execução:")
+        print("traps planted in this run:")
         for k, v in sorted(store.traps.items()):
             print(f"  {k:<28} {v:>5}")
 
@@ -62,7 +62,7 @@ def main():
             changed = {k: len(v) for k, v in store.dirty.items() if v}
             db.save(conn, store)
             print(
-                f"tick: {first} .. {first + timedelta(days=a.days - 1)}; linhas novas ou alteradas: {changed}"
+                f"tick: {first} .. {first + timedelta(days=a.days - 1)}; new or changed rows: {changed}"
             )
         summary(conn, store)
 

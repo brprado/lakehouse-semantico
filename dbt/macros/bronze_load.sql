@@ -10,7 +10,7 @@ select
     {{ select_list }},
     cast(current_timestamp as timestamp(6) with time zone) as _loaded_at,
     '{{ invocation_id }}' as _batch_id
-from {{ source('loja', table) }}
+from {{ source('store', table) }}
 {% if is_incremental() %}
 where updated_at > (select max(updated_at) from {{ this }}) - interval '{{ lookback_days }}' day
 {% endif %}
