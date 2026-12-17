@@ -136,3 +136,7 @@ Each decision is recorded as an ADR in [`docs/adr/`](docs/adr/):
 All data in this repository is synthetic. No real customer data is used or committed. The pipeline still treats
 the data as if it were real (PII minimization, salted hashing, read-only access to the source), so it can run on
 an anonymized copy of a real store without changes. Secrets live in `.env`, which is never committed.
+
+## License
+
+[MIT](LICENSE)
