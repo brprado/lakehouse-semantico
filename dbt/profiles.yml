@@ -1,0 +1,14 @@
+# No secrets here: local Trino without authentication. Run dbt from this folder (it reads ./profiles.yml).
+lakehouse:
+  target: dev
+  outputs:
+    dev:
+      type: trino
+      method: none
+      user: dbt
+      host: localhost
+      port: "{{ env_var('TRINO_PORT', '8080') | int }}"
+      http_scheme: http
+      database: lakehouse
+      schema: bronze
+      threads: 4

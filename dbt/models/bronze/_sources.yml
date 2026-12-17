@@ -1,0 +1,26 @@
+version: 2
+
+sources:
+  - name: loja
+    description: The store's database (OLTP), read through Trino's PostgreSQL connector with a read-only user.
+    database: loja
+    schema: public
+    loaded_at_field: updated_at
+    config:
+      freshness:
+        warn_after: {count: 2, period: day}
+        error_after: {count: 7, period: day}
+    tables:
+      - name: customers
+        description: Contains PII (email, name, cpf, phone, address). Only bronze_customers reads it.
+      - name: products
+        config: {freshness: null}   # the catalog can go weeks without a change
+      - name: product_variants
+        config: {freshness: null}
+      - name: orders
+      - name: order_items
+      - name: payments
+        description: A retried webhook inserts the same gateway_payment_id twice (trap 4).
+      - name: returns
+        config:
+          freshness: {warn_after: {count: 7, period: day}}   # quiet weeks are normal

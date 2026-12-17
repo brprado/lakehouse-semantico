@@ -1,5 +1,5 @@
 # Semantic Lakehouse — local stack
-# Profiles: core (storage, catalog, query engine; the store database joins in phase 1).
+# Profile core: store database (source), storage, catalog and query engine.
 # Ollama runs natively on macOS, outside Compose (see docs/adr/0001).
 #
 #   docker compose --profile core up -d
@@ -127,6 +127,25 @@ services:
         case $$code in 2*) exit 0;; *) exit 1;; esac
     restart: "no"
 
+  # ---------- Source: the store's database (OLTP), fed by the synthetic generator ----------
+  loja-db:
+    image: postgres:17
+    profiles: [core]
+    ports: ["5433:5432"]   # host 5433, so it never clashes with a local Postgres
+    environment:
+      POSTGRES_USER: loja
+      POSTGRES_PASSWORD: ${LOJA_DB_PASSWORD}
+      POSTGRES_DB: loja
+      LOJA_READER_PASSWORD: ${LOJA_READER_PASSWORD}
+    volumes:
+      - loja-db-data:/var/lib/postgresql/data
+      - ./infra/loja-db/init:/docker-entrypoint-initdb.d:ro   # schema + read-only user, first start only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loja -d loja"]
+      interval: 2s
+      retries: 15
+    deploy: {resources: {limits: {memory: 256m}}}
+
   # ---------- Query engine ----------
   trino:
     image: trinodb/trino:484
@@ -135,11 +154,13 @@ services:
     environment:
       S3_KEY: ${S3_KEY}
       S3_SECRET: ${S3_SECRET}
+      LOJA_READER_PASSWORD: ${LOJA_READER_PASSWORD}
     volumes:
       - ./infra/trino/catalog:/etc/trino/catalog:ro
       - ./infra/trino/jvm.config:/etc/trino/jvm.config:ro
     depends_on:
       lakekeeper-init: {condition: service_completed_successfully}
+      loja-db: {condition: service_healthy}
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8080/v1/info"]
       interval: 5s
@@ -149,3 +170,4 @@ services:
 volumes:
   rustfs-data:
   catalog-db-data:
+  loja-db-data:

@@ -20,7 +20,7 @@ Postgres (store) ──Trino federation + dbt (batch)──▶ Iceberg bronze �
 
 | Layer | Tool |
 | --- | --- |
-| Source | Postgres + synthetic data generator |
+| Source | Postgres (`loja-db`) + synthetic data generator |
 | Table format / catalog | Apache Iceberg + Lakekeeper (REST) |
 | Storage | RustFS (S3-compatible) |
 | Query engine | Trino |
@@ -39,11 +39,24 @@ docker compose --profile core up -d --wait
 uv sync
 source scripts/dev-env.sh       # venv + .env for this shell
 python scripts/smoke_test.py    # Trino -> Lakekeeper -> RustFS: create, update, time travel
+
+python -m generator seed        # synthetic store data in loja-db (2025-01-01 .. 2026-11-30, seed 42)
+python -m generator tick --days 1   # one more day of activity on top of it
+cd dbt && dbt source freshness && dbt build   # batch load to Iceberg bronze, with tests
 ```
+
+### The store's data
+
+`loja-db` is a Postgres with the shape of a small swimwear e-commerce: customers, products, variants (size/color),
+orders, items, payments (Pix/card) and returns. The data is synthetic and deterministic, and it carries seven
+business traps on purpose (expired Pix, cancellation after payment, partial returns, duplicated payment webhooks,
+customers who move city, duplicated accounts, freight inside `orders.total`): the kind of thing that makes a
+text-to-SQL agent return a wrong number with perfectly valid SQL. See [ADR 0004](docs/adr/0004-bronze-load-watermark-merge.md).
 
 | Service | URL |
 | --- | --- |
 | Trino | http://localhost:8080 (or `TRINO_PORT`) |
+| Store database (Postgres) | localhost:5433 |
 | Lakekeeper UI / REST catalog | http://localhost:8181 |
 | RustFS console | http://localhost:9001 |
 
@@ -54,7 +67,7 @@ See [`docs/adr/`](docs/adr/).
 ## Status
 
 - [x] Phase 0 — local environment (storage, catalog, query engine)
-- [ ] Phase 1 — store data: Postgres + generator, batch load to Iceberg bronze
+- [x] Phase 1 — store data: Postgres + generator, batch load to Iceberg bronze
 - [ ] Phase 2 — silver/gold with dbt
 - [ ] Phase 3 — semantic layer (MetricFlow)
 - [ ] Phase 4 — LLM fundamentals + agent A vs. B

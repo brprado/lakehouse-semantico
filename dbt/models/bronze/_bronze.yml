@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: bronze_customers
+    description: One row per version of each customer. PII removed; email as a salted hash.
+    columns:
+      - {name: id, data_tests: [not_null]}
+      - {name: email_hash, data_tests: [not_null]}
+      - {name: updated_at, data_tests: [not_null]}
+    data_tests:
+      - unique_combination: {arguments: {columns: [id, updated_at]}}
+  - name: bronze_products
+    description: One row per version of each row of loja.public.products.
+    columns:
+      - {name: id, data_tests: [not_null]}
+      - {name: updated_at, data_tests: [not_null]}
+    data_tests:
+      - unique_combination: {arguments: {columns: [id, updated_at]}}
+  - name: bronze_product_variants
+    description: One row per version of each row of loja.public.product_variants.
+    columns:
+      - {name: id, data_tests: [not_null]}
+      - {name: updated_at, data_tests: [not_null]}
+    data_tests:
+      - unique_combination: {arguments: {columns: [id, updated_at]}}
+  - name: bronze_orders
+    description: One row per version of each row of loja.public.orders.
+    columns:
+      - {name: id, data_tests: [not_null]}
+      - {name: updated_at, data_tests: [not_null]}
+    data_tests:
+      - unique_combination: {arguments: {columns: [id, updated_at]}}
+  - name: bronze_order_items
+    description: One row per version of each row of loja.public.order_items.
+    columns:
+      - {name: id, data_tests: [not_null]}
+      - {name: updated_at, data_tests: [not_null]}
+    data_tests:
+      - unique_combination: {arguments: {columns: [id, updated_at]}}
+  - name: bronze_payments
+    description: One row per version of each row of loja.public.payments.
+    columns:
+      - {name: id, data_tests: [not_null]}
+      - {name: updated_at, data_tests: [not_null]}
+    data_tests:
+      - unique_combination: {arguments: {columns: [id, updated_at]}}
+  - name: bronze_returns
+    description: One row per version of each row of loja.public.returns.
+    columns:
+      - {name: id, data_tests: [not_null]}
+      - {name: updated_at, data_tests: [not_null]}
+    data_tests:
+      - unique_combination: {arguments: {columns: [id, updated_at]}}

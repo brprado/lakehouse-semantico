@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Open-source semantic lakehouse for AI: Postgres -> Iceberg -> dbt/Trino -> MetricFlow -> LLM agent, RAG and evals"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "dbt-core>=1.12.8",
+    "dbt-trino>=1.12.0",
     "faker>=30",
     "psycopg[binary]>=3.2",
     "trino>=0.330",

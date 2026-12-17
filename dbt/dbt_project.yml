@@ -1,0 +1,24 @@
+name: lakehouse_semantico
+version: "0.1.0"
+profile: lakehouse
+config-version: 2
+
+flags:
+  require_certificate_validation: true
+  send_anonymous_usage_stats: false   # no telemetry leaves the machine
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+
+models:
+  lakehouse_semantico:
+    bronze:
+      +schema: bronze
+      +materialized: incremental
+      +incremental_strategy: merge
+      +unique_key: [id, updated_at]   # one row per version of a source row (lesson 3)
+      +on_schema_change: append_new_columns
+      # The incremental staging relation must be a table, not a view: an Iceberg view cannot hold the
+      # Postgres types as they arrive (char(2), timestamp(3) with time zone); a table converts them.
+      +views_enabled: false
